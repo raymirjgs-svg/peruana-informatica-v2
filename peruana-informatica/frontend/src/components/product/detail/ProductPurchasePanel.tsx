@@ -189,7 +189,7 @@ export function ProductPurchasePanel({
         <button
           type="button"
           onClick={onAddToCart}
-          className="w-full bg-white border-2 border-brand-red-600 text-brand-red-700 py-3.5 rounded-xl font-semibold text-base flex items-center justify-center gap-2 hover:bg-brand-red-50 transition"
+          className="w-full bg-slate-900 text-white py-3.5 rounded-xl font-semibold text-base flex items-center justify-center gap-2 shadow-brand-md transition-[color,background-color,box-shadow] duration-200 hover:bg-brand-red-600 hover:shadow-brand-red active:bg-brand-red-700"
         >
           <ShoppingCart className="w-5 h-5" />
           Agregar al carrito

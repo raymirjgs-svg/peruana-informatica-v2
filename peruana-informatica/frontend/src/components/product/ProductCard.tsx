@@ -227,7 +227,7 @@ export const ProductCard = memo(function ProductCard({ product }: ProductCardPro
               isProductAvailable(product)
                 ? isInCart(product.id)
                   ? 'border-emerald-500 bg-emerald-500 text-white'
-                  : 'border-gray-800 dark:border-gray-300 text-gray-900 dark:text-gray-100 hover:bg-brand-red-600 hover:border-brand-red-600 hover:text-white dark:hover:bg-brand-red-600 dark:border-brand-red-600'
+                  : 'border-slate-900 bg-slate-900 text-white hover:bg-brand-red-600 hover:border-brand-red-600 hover:text-white'
                 : 'border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-600 cursor-not-allowed'
             }`}
           >

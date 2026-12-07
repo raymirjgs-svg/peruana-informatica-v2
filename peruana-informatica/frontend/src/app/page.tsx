@@ -337,14 +337,14 @@ export default function HomePage() {
           <div className="text-center mb-12">
             <h2 className="text-3xl font-black text-gray-900 dark:text-gray-100 mb-3">¿Por qué elegirnos?</h2>
             <p className="text-gray-500 dark:text-gray-400 max-w-xl mx-auto text-sm">
-              Más de 10 años llevando tecnología de calidad a hogares y empresas en todo el Perú.
+              Más de 25 años llevando tecnología de calidad a hogares y empresas en todo el Perú.
             </p>
           </div>
 
           {/* Stats row */}
           <dl className="grid grid-cols-3 divide-x divide-gray-200 dark:divide-gray-800 mb-14">
             {[
-              { value: '10+', label: 'Años de experiencia', color: '#dc2626' },
+              { value: '25+', label: 'Años de experiencia', color: '#dc2626' },
               { value: '5k+', label: 'Clientes satisfechos', color: '#1e293b' },
               { value: '1k+', label: 'Productos en catálogo', color: '#475569' },
             ].map((stat) => (

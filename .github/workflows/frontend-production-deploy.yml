@@ -40,12 +40,12 @@ jobs:
 
       - name: Back up and deploy frontend only
         uses: appleboy/ssh-action@v1.0.3
-        envs: EXPECTED_SHA256
         with:
           host: ${{ secrets.SSH_HOST }}
           port: ${{ secrets.SSH_PORT }}
           username: ${{ secrets.SSH_USER }}
           password: ${{ secrets.SSH_PASSWORD }}
+          envs: EXPECTED_SHA256
           script: |
             set -Eeuo pipefail
 

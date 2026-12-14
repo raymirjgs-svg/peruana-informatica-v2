@@ -1,0 +1,195 @@
+name: Frontend Production Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-frontend-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@v4
+
+      - name: Prepare release checksum
+        shell: bash
+        run: |
+          expected_sha="$(sha256sum peruana-informatica/frontend/src/app/page.tsx | awk '{print $1}')"
+          grep -q 'grid grid-cols-4 lg:grid-cols-8 gap-3 justify-items-center' \
+            peruana-informatica/frontend/src/app/page.tsx
+          echo "EXPECTED_SHA256=${expected_sha}" >> "$GITHUB_ENV"
+
+      - name: Upload frontend home page
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          source: peruana-informatica/frontend/src/app/page.tsx
+          target: /tmp/quick-categories-page.tsx
+          overwrite: true
+
+      - name: Back up and deploy frontend only
+        uses: appleboy/ssh-action@v1.0.3
+        envs: EXPECTED_SHA256
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          port: ${{ secrets.SSH_PORT }}
+          username: ${{ secrets.SSH_USER }}
+          password: ${{ secrets.SSH_PASSWORD }}
+          script: |
+            set -Eeuo pipefail
+
+            FRONTEND_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=frontend' --format '{{.Names}}' | head -n 1)"
+            if [ -z "$FRONTEND_CONTAINER" ]; then
+              echo "No se encontró el contenedor frontend en producción" >&2
+              exit 1
+            fi
+
+            PROJECT_DIR="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$FRONTEND_CONTAINER")"
+            if [ -z "$PROJECT_DIR" ] || [ ! -d "$PROJECT_DIR" ]; then
+              for candidate in /root/peruana-informatica /root/peruana-informatica_v2 "$HOME/peruana-informatica_v2"; do
+                if [ -d "$candidate/peruana-informatica/frontend" ]; then
+                  PROJECT_DIR="$candidate"
+                  break
+                fi
+              done
+            fi
+            if [ -z "$PROJECT_DIR" ] || [ ! -d "$PROJECT_DIR" ]; then
+              echo "No se pudo determinar el directorio raíz de producción" >&2
+              exit 1
+            fi
+
+            SOURCE_FILE="$PROJECT_DIR/peruana-informatica/frontend/src/app/page.tsx"
+            if [ ! -f "$SOURCE_FILE" ]; then
+              echo "No se encontró el archivo frontend esperado: $SOURCE_FILE" >&2
+              exit 1
+            fi
+
+            COMPOSE_CONFIG="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$FRONTEND_CONTAINER")"
+            COMPOSE_ARGS=()
+            if [ -n "$COMPOSE_CONFIG" ] && [ "$COMPOSE_CONFIG" != "<no value>" ]; then
+              while IFS= read -r compose_file; do
+                [ -n "$compose_file" ] && [ "$compose_file" != "<no value>" ] && COMPOSE_ARGS+=(-f "$compose_file")
+              done < <(printf '%s' "$COMPOSE_CONFIG" | tr ',' '\n')
+            fi
+            if [ "${#COMPOSE_ARGS[@]}" -eq 0 ]; then
+              if [ -f "$PROJECT_DIR/docker-compose.vps.yml" ]; then
+                COMPOSE_ARGS=(-f "$PROJECT_DIR/docker-compose.vps.yml")
+              else
+                COMPOSE_ARGS=(-f "$PROJECT_DIR/docker-compose.prod.yml")
+              fi
+            fi
+
+            UPLOADED_FILE=""
+            while IFS= read -r candidate; do
+              if [ "$(sha256sum "$candidate" | awk '{print $1}')" = "$EXPECTED_SHA256" ]; then
+                UPLOADED_FILE="$candidate"
+                break
+              fi
+            done < <(find /tmp -maxdepth 3 -type f -mmin -20 2>/dev/null)
+            if [ -z "$UPLOADED_FILE" ]; then
+              echo "El archivo subido no coincide con el checksum esperado" >&2
+              exit 1
+            fi
+
+            STAMP="$(date +%Y%m%d_%H%M%S)"
+            BACKUP_DIR="$PROJECT_DIR/backups/frontend-$STAMP"
+            mkdir -p "$BACKUP_DIR"
+            cp "$SOURCE_FILE" "$BACKUP_DIR/page.tsx"
+            printf '%s\n' "${COMPOSE_ARGS[@]}" > "$BACKUP_DIR/compose-files.txt"
+
+            CURRENT_IMAGE_ID="$(docker inspect -f '{{.Image}}' "$FRONTEND_CONTAINER")"
+            CURRENT_IMAGE_TAG="$(docker inspect -f '{{.Config.Image}}' "$FRONTEND_CONTAINER")"
+            BACKUP_IMAGE="peruana_frontend:backup-$STAMP"
+            docker tag "$CURRENT_IMAGE_ID" "$BACKUP_IMAGE"
+
+            BACKEND_CONTAINER="$(docker ps --filter 'label=com.docker.compose.service=backend' --format '{{.Names}}' | head -n 1)"
+            BACKEND_ID_BEFORE=""
+            if [ -n "$BACKEND_CONTAINER" ]; then
+              BACKEND_ID_BEFORE="$(docker inspect -f '{{.Id}}' "$BACKEND_CONTAINER")"
+            fi
+
+            restore_backup() {
+              echo "Restaurando el frontend anterior desde $BACKUP_DIR" >&2
+              cp "$BACKUP_DIR/page.tsx" "$SOURCE_FILE"
+              if [ -n "$CURRENT_IMAGE_TAG" ] && [[ "$CURRENT_IMAGE_TAG" != sha256:* ]]; then
+                docker tag "$BACKUP_IMAGE" "$CURRENT_IMAGE_TAG"
+                (cd "$PROJECT_DIR" && docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps --no-build frontend) || true
+              else
+                (cd "$PROJECT_DIR" && docker compose "${COMPOSE_ARGS[@]}" build frontend && \
+                  docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps frontend) || true
+              fi
+            }
+
+            cp "$UPLOADED_FILE" "$SOURCE_FILE"
+
+            echo "Construyendo exclusivamente la imagen frontend..."
+            if ! (cd "$PROJECT_DIR" && docker compose "${COMPOSE_ARGS[@]}" build frontend); then
+              restore_backup
+              echo "Falló la construcción del frontend; se restauró la versión anterior" >&2
+              exit 1
+            fi
+
+            echo "Recreando exclusivamente el contenedor frontend..."
+            if ! (cd "$PROJECT_DIR" && docker compose "${COMPOSE_ARGS[@]}" up -d --no-deps frontend); then
+              restore_backup
+              echo "Falló el reinicio del frontend; se restauró la versión anterior" >&2
+              exit 1
+            fi
+
+            HEALTHY=0
+            for _ in $(seq 1 24); do
+              if curl -fsS --max-time 5 http://127.0.0.1:3000/ >/dev/null 2>&1; then
+                HEALTHY=1
+                break
+              fi
+              sleep 5
+            done
+
+            if [ "$HEALTHY" -ne 1 ]; then
+              docker logs --tail 100 "$FRONTEND_CONTAINER" || true
+              restore_backup
+              echo "El health check falló; se restauró la versión anterior" >&2
+              exit 1
+            fi
+
+            if [ -n "$BACKEND_CONTAINER" ]; then
+              BACKEND_ID_AFTER="$(docker inspect -f '{{.Id}}' "$BACKEND_CONTAINER")"
+              if [ "$BACKEND_ID_BEFORE" != "$BACKEND_ID_AFTER" ]; then
+                echo "El backend cambió inesperadamente; se restaurará el frontend" >&2
+                restore_backup
+                exit 1
+              fi
+            fi
+
+            PUBLIC_HTML="$(mktemp)"
+            PUBLIC_OK=0
+            for _ in $(seq 1 12); do
+              if curl -fsS --max-time 15 https://peruanadeinformatica.com.pe/ > "$PUBLIC_HTML" && \
+                grep -q 'grid-cols-4 lg:grid-cols-8' "$PUBLIC_HTML"; then
+                PUBLIC_OK=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$PUBLIC_OK" -ne 1 ]; then
+              echo "El sitio público no mostró la nueva versión" >&2
+              restore_backup
+              exit 1
+            fi
+
+            rm -f "$UPLOADED_FILE" "$PUBLIC_HTML"
+            echo "DEPLOY_OK"
+            echo "BACKUP_DIR=$BACKUP_DIR"
+            echo "BACKUP_IMAGE=$BACKUP_IMAGE"
+            echo "FRONTEND_CONTAINER=$FRONTEND_CONTAINER"

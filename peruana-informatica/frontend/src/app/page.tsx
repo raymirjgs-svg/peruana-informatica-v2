@@ -214,12 +214,12 @@ export default function HomePage() {
 
       {/* QUICK CATEGORIES BAR */}
       <div className="mb-10 -mx-4 md:-mx-6 px-4 md:px-6 py-4 bg-white dark:bg-gray-900 border-y border-gray-100 dark:border-gray-800">
-        <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-1">
+        <div className="grid grid-cols-4 lg:grid-cols-8 gap-3 justify-items-center">
           {quickCategories.map((cat) => (
             <Link
               key={cat.id}
               href={cat.href}
-              className="flex-none flex flex-col items-center gap-1.5 px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-900/20 border border-gray-100 dark:border-gray-700 hover:border-red-200 dark:hover:border-red-800 transition-all duration-200 group min-w-[80px]"
+              className="w-fit min-w-[80px] flex flex-col items-center gap-1.5 px-1.5 lg:px-4 py-3 rounded-xl bg-gray-50 dark:bg-gray-800 hover:bg-red-50 dark:hover:bg-red-900/20 border border-gray-100 dark:border-gray-700 hover:border-red-200 dark:hover:border-red-800 transition-all duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-gray-900"
             >
               {CATEGORY_ICON_PATHS[cat.label] ? (
                 <svg
@@ -237,7 +237,7 @@ export default function HomePage() {
               ) : (
                 cat.icon && <span className="text-xl" aria-hidden="true">{cat.icon}</span>
               )}
-              <span className="text-xs font-semibold text-gray-600 dark:text-gray-400 group-hover:text-red-600 dark:group-hover:text-red-400 text-center whitespace-nowrap transition-colors">
+              <span className="text-[10px] lg:text-xs font-semibold text-gray-600 dark:text-gray-400 group-hover:text-red-600 dark:group-hover:text-red-400 text-center leading-tight whitespace-normal lg:whitespace-nowrap transition-colors">
                 {cat.label}
               </span>
             </Link>

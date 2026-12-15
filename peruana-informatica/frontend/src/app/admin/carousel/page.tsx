@@ -71,7 +71,7 @@ function SlideModal({
           {/* Aviso tamaño */}
           <div className="flex items-start gap-2 bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 rounded-xl px-4 py-3 text-xs text-blue-700 dark:text-blue-300">
             <Info className="h-4 w-4 shrink-0 mt-0.5" />
-            <span><strong>Tamaño recomendado para imágenes del banner:</strong> 1920 × 600 px (ratio 16:5). Formatos: JPG, PNG, WebP. Peso máximo: 5 MB.</span>
+            <span><strong>Tamaño recomendado para imágenes del banner:</strong> 1920 × 600 px (ratio 16:5). Formatos: JPG, PNG, WebP. Peso máximo: 5 MB. En móvil se recorta el centro: evita textos o logos importantes en los bordes.</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -115,8 +115,8 @@ function SlideModal({
                 <input type="file" accept="image/*" className="hidden" onChange={onUpload} disabled={uploadingImage} />
               </label>
               {form.imageUrl && (
-                <div className="relative rounded-xl overflow-hidden h-24 bg-gray-100 dark:bg-gray-800">
-                  <img src={form.imageUrl} alt="preview" className="w-full h-full object-cover" />
+                <div className="relative rounded-xl overflow-hidden h-24 bg-gray-950">
+                  <img src={form.imageUrl} alt="preview" className="w-full h-full object-contain" />
                   <button
                     onClick={() => setForm({ ...form, imageUrl: '' })}
                     className="absolute top-1 right-1 bg-red-600 text-white rounded-full p-1 hover:bg-red-700"
@@ -362,7 +362,7 @@ export default function AdminCarouselPage() {
         {/* Aviso tamaño imágenes */}
         <div className="flex items-start gap-2 bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3 text-xs text-amber-700 dark:text-amber-300">
           <Info className="h-4 w-4 shrink-0 mt-0.5" />
-          <span><strong>Imágenes del carrusel:</strong> usar <strong>1920 × 600 px</strong> (ratio 16:5). Formatos: JPG, PNG o WebP. Peso máximo 5 MB. Imágenes más pequeñas pueden verse pixeladas.</span>
+          <span><strong>Imágenes del carrusel:</strong> usar <strong>1920 × 600 px</strong> (ratio 16:5). Formatos: JPG, PNG o WebP. Peso máximo 5 MB. Imágenes más pequeñas pueden verse pixeladas. En móvil se recorta el centro: mantén el sujeto y los textos importantes lejos de los bordes.</span>
         </div>
 
         {/* Stats */}
@@ -401,9 +401,9 @@ export default function AdminCarouselPage() {
               {slides.map(s => (
                 <div key={s.id} className="flex items-center gap-4 px-5 py-3 hover:bg-gray-50 dark:hover:bg-gray-800/50 transition-colors">
                   {/* Thumbnail */}
-                  <div className="w-20 h-12 rounded-lg overflow-hidden shrink-0 bg-gray-100 dark:bg-gray-800 border border-gray-200 dark:border-gray-700">
+                  <div className="w-20 h-12 rounded-lg overflow-hidden shrink-0 bg-gray-950 border border-gray-200 dark:border-gray-700">
                     {s.imageUrl ? (
-                      <img src={s.imageUrl} alt={s.title} className="w-full h-full object-cover" />
+                      <img src={s.imageUrl} alt={s.title} className="w-full h-full object-contain" />
                     ) : (
                       <div className={`w-full h-full bg-gradient-to-r ${s.backgroundColor || 'from-blue-500 to-blue-700'}`} />
                     )}

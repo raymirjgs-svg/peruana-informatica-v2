@@ -4,6 +4,7 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { CarouselService, CarouselSlide as ApiSlide } from '@/services/CarouselService';
 import { getBackendImageUrl } from '@/utils/images';
 import { Pause, Play } from 'lucide-react';
@@ -86,9 +87,15 @@ export function Carousel() {
   };
 
   const accentColor = slideAccents[currentSlide % slideAccents.length];
+  /* Firma del set de slides: al remountar con la data real de la API se evita
+     que el texto del slide provisional (defaults) quede visible bajo el fade. */
+  const slidesKey = slides.map((s) => s.id).join('-');
 
   return (
-    <div className="relative w-full mb-10 overflow-hidden rounded-2xl shadow-2xl" style={{ height: '480px' }}>
+    /* Marco responsive: en movil y tablet se reduce la altura para que la
+       imagen se recorte menos; en escritorio mantiene 480 px y sube a 520 px
+       en pantallas anchas (la relacion 16:5 recomendada al subir el banner). */
+    <div className="relative w-full mb-10 overflow-hidden rounded-2xl shadow-2xl h-[400px] sm:h-[440px] lg:h-[480px] 2xl:h-[520px]">
 
       {/* Tech grid SVG pattern */}
       <svg
@@ -110,7 +117,7 @@ export function Carousel() {
       {/* Slides */}
       {slides.map((s, index) => (
         <div
-          key={s.id}
+          key={`${slidesKey}-${s.id}`}
           className="absolute inset-0"
           style={{
             opacity: index === currentSlide ? 1 : 0,
@@ -125,15 +132,15 @@ export function Carousel() {
         >
           {s.imageUrl ? (
             <>
-              <div
-                className="absolute inset-0"
-                style={{
-                  backgroundImage: `url(${s.imageUrl.startsWith('/images/banners/') ? s.imageUrl : getBackendImageUrl(s.imageUrl)})`,
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center',
-                }}
+              <Image
+                src={s.imageUrl.startsWith('/images/banners/') ? s.imageUrl : getBackendImageUrl(s.imageUrl)}
+                alt={s.title || 'Banner promocional'}
+                fill
+                priority={index === 0}
+                sizes="(max-width: 1024px) 100vw, 1328px"
+                className="object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/60 to-black/30 md:bg-gradient-to-r md:from-black/85 md:via-black/60 md:to-transparent" />
             </>
           ) : (
             <div
@@ -154,7 +161,7 @@ export function Carousel() {
             const accentOrigin = pos === 'center' ? 'center' : pos === 'right' ? 'right' : 'left';
             return (
               <div className="absolute inset-0 flex items-center z-10">
-                <div className={`w-full px-10 md:px-20 flex flex-col ${alignClass}`} style={{ maxWidth: pos === 'center' ? '100%' : '768px' }}>
+                <div className={`w-full px-6 md:px-20 flex flex-col ${alignClass}`} style={{ maxWidth: pos === 'center' ? '100%' : '768px' }}>
 
 
                   {showTitle && (
@@ -184,7 +191,7 @@ export function Carousel() {
 
                   {showDesc && (
                     <p
-                      className="text-base md:text-lg text-white/75 mb-8 leading-relaxed max-w-xl"
+                      className="text-base md:text-lg text-white/75 mb-6 md:mb-8 leading-relaxed max-w-xl"
                       style={{
                         opacity: index === currentSlide ? 1 : 0,
                         transform: index === currentSlide ? 'translateY(0)' : 'translateY(10px)',
@@ -225,7 +232,7 @@ export function Carousel() {
       {/* Left navigation */}
       <button
         onClick={prevSlide}
-        className="absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur-sm text-white hover:bg-white/20 hover:border-white/40 transition-all duration-200 flex items-center justify-center"
+        className="absolute left-4 top-5 z-20 w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur-sm text-white hover:bg-white/20 hover:border-white/40 transition-all duration-200 flex items-center justify-center md:top-1/2 md:-translate-y-1/2"
         aria-label="Anterior"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -236,7 +243,7 @@ export function Carousel() {
       {/* Right navigation */}
       <button
         onClick={nextSlide}
-        className="absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur-sm text-white hover:bg-white/20 hover:border-white/40 transition-all duration-200 flex items-center justify-center"
+        className="absolute right-4 top-5 z-20 w-10 h-10 rounded-full border border-white/20 bg-black/30 backdrop-blur-sm text-white hover:bg-white/20 hover:border-white/40 transition-all duration-200 flex items-center justify-center md:top-1/2 md:-translate-y-1/2"
         aria-label="Siguiente"
       >
         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
